@@ -1,6 +1,6 @@
 #include "../../include/chess/ui/input_controller.hpp"
 #include "chess/core/Move.hpp"
-#include "chess/core/MoveGenerator.hpp"
+#include "chess/core/movegen/MoveGenerator.hpp"
 #include <SFML/System/Vector2.hpp>
 
 #include <cstddef>

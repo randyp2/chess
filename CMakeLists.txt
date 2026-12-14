@@ -19,7 +19,7 @@ add_executable(chess
     
     src/core/Position.cpp
     src/core/Attacks.cpp
-    src/core/MoveGenerator.cpp
+    src/core/movegen/MoveGenerator.cpp
 
     src/core/magic/Magic.cpp
 
