@@ -1,67 +1,54 @@
-# ♟️ Modern C++ Chess & Chess Engine
+# Chess
 
-An in-depth **learning and passion project** focused on building a complete chess game from first principles and progressively evolving it into an efficient chess engine using **modern C++ (C++20+)**.
+A chess engine core in C++20, with a small SFML board to play moves on. I'm building it from scratch to learn modern C++ and how fast chess programs work under the hood.
 
-This repository is not a tutorial dump or a finished product — it is a **documented engineering journey** designed to deeply explore:
-- modern C++ best practices
-- clean software architecture
-- algorithmic efficiency
-- chess programming fundamentals
-- performance-oriented thinking
+## How it works
 
-Unforutnately I will not be exploring openGL in this project but rather SMFL
----
+- **Bitboards.** Piece sets are 64-bit integers, so moves and attacks come from shifts and masks instead of looping over squares.
+- **16-bit moves.** From square (6 bits), to square (6 bits), and a move flag (4 bits), packed into one `uint16_t`.
+- **Fixed-size move lists.** 256 moves in a plain array, so generating moves does no heap allocation.
+- **Magic bitboards.** Rook and bishop attacks are a mask, a multiply, a shift, and a table lookup. Queens combine the two.
 
-## Project Goals
+```cpp
+const Bitboard blockers = occupied & entry.mask;
+const std::size_t key = (blockers * entry.magic) >> entry.shift;
+return entry.attacks[key];
+```
 
-- Implement a **fully correct chess game** (rules, move validation, game state)
-- Incrementally evolve the project into a **chess engine**
-- Learn and apply **modern C++ idioms** and design patterns
-- Understand **why** performance techniques work, not just how to apply them
+The magic numbers come from [`tools/MagicGenerator.cpp`](tools/MagicGenerator.cpp). It tries sparse random 64-bit multipliers for each square until one maps every possible blocker layout to a slot without a conflicting collision. The results are saved in a header, and the attack tables are built once at startup.
 
----
+## Current state
 
-## Use of AI (Important)
+Move generation is pseudo-legal and covers every piece, plus castling and en passant. It doesn't yet filter out moves that leave your own king in check, and pawn promotion is only partly done: pushes are flagged as queen promotions, while captures onto the last rank are treated as normal captures.
 
-AI tools are intentionally used in this project **as learning accelerators, not code writers**.
+## Build
 
-Specifically:
-- ✅ Used for:
-  - conceptual explanations
-  - design discussions
-  - architecture feedback
-  - algorithm reasoning
-  - performance tradeoff analysis
-  - writing this readme lol
-- ❌ Not used for:
-  - writing implementation code
-  - generating full solutions
-  - copying engine logic
+Needs CMake 3.20+, a C++20 compiler, and SFML 2.5+ (2.x, not 3).
 
-All implementation decisions and code are **authored manually** to ensure genuine learning and understanding.
+```bash
+brew install sfml@2              # macOS
+sudo apt install libsfml-dev     # Debian/Ubuntu, if it ships SFML 2.x
 
----
+cmake -S . -B build
+cmake --build build
+./build/chess
+```
 
-## Learning-First Philosophy
+Run it from the repo root so it can find `assets/`. Drag pieces to move them. Pass `--debug-bb` to print bitboards.
 
-This project is:
-- **exploratory**
-- **iterative**
-- **non-linear**
+To regenerate the magic numbers, also from the repo root:
 
-Development may be:
-- spontaneous
-- refactored frequently
-- rewritten as understanding improves
+```bash
+./build/magic_generator
+```
 
-This mirrors real learning and real engineering — not staged perfection.
+## Layout
 
----
-
-## Documentation
-
-Documentation is treated as a **first-class artifact**.
-
-All learning notes, design decisions, experiments, and reflections are recorded in: documents/
-
-
+| Path | What's there |
+| --- | --- |
+| `src/core` | Position, attacks, board geometry |
+| `src/core/magic` | Magic bitboard tables and lookups |
+| `src/core/movegen` | Move generation, king safety (in progress) |
+| `src/ui` | SFML board and drag-and-drop input |
+| `tools` | Magic number generator |
+| `documents` | Notes I wrote along the way |
